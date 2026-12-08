@@ -1,0 +1,7 @@
+# Local-only prompt editor; keep these files off GitHub.
+admin.html
+admin.css
+admin.js
+admin-server.js
+open-admin.bat
+prompts-data.js.*.tmp

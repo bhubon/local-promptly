@@ -1,22 +1,6 @@
 const prompts = window.PROMPT_DATA;
 const pageSize = 12;
 
-const categoryOptions = [
-  { label: "ASMR & Satisfying", count: 3 },
-  { label: "Animal & Pets", count: 15 },
-  { label: "Art & Animation", count: 4 },
-  { label: "Comedy & Entertainment", count: 8 },
-  { label: "DIY & Crafts", count: 1 },
-  { label: "Emotional & Inspirational", count: 3 },
-  { label: "Fantasy & SCI-FI", count: 4 },
-  { label: "Food & Cooking", count: 0 },
-  { label: "Historical & Nostalgia", count: 2 },
-  { label: "Kids & Family", count: 1 },
-  { label: "Nature & Wildlife", count: 6 },
-  { label: "Sports & Action", count: 6 },
-  { label: "GENRAL", count: 71 }
-];
-
 const state = {
   query: "",
   tier: "all",
@@ -54,6 +38,17 @@ function escapeHtml(value) {
 function categorySlug(label) {
   if (label === "GENRAL") return "genral";
   return label.toLowerCase().replace(/&/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function getCategoryOptions() {
+  const counts = new Map();
+  prompts.forEach((prompt) => {
+    const category = prompt.categoryFilter || prompt.category;
+    counts.set(category, (counts.get(category) || 0) + 1);
+  });
+  return [...counts.entries()]
+    .sort(([first], [second]) => first.localeCompare(second))
+    .map(([label, count]) => ({ label, count }));
 }
 
 function loadSaved() {
@@ -98,10 +93,11 @@ function writeUrlState() {
 function filteredPrompts() {
   const query = state.query.trim().toLocaleLowerCase();
   const saved = loadSaved();
+  const selectedCategory = getCategoryOptions().find((option) => categorySlug(option.label) === state.category)?.label;
   const results = prompts.filter((prompt) => {
     const matchesText = !query || `${prompt.title} ${prompt.category}`.toLocaleLowerCase().includes(query);
     const matchesTier = state.tier === "all" || prompt.tier === state.tier;
-    const matchesCategory = state.category === "all" || prompt.categoryFilter === categoryOptions.find(option => categorySlug(option.label) === state.category)?.label;
+    const matchesCategory = state.category === "all" || (prompt.categoryFilter || prompt.category) === selectedCategory;
     const matchesSaved = !state.savedOnly || saved.includes(prompt.slug);
     return matchesText && matchesTier && matchesCategory && matchesSaved;
   });
@@ -113,6 +109,7 @@ function filteredPrompts() {
 
 function renderCategoryFilters() {
   const allActive = state.category === "all";
+  const categoryOptions = getCategoryOptions();
   elements.categoryFilters.innerHTML = [
     `<button class="category-button ${allActive ? "active" : ""}" type="button" data-category="all" aria-pressed="${allActive}">All categories</button>`,
     ...categoryOptions.map((option) => {
